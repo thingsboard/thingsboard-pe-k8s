@@ -18,6 +18,7 @@
 # escape reaches every service in the cluster, the cloud metadata service and the internet.
 # OKE with Flannel (FLANNEL_OVERLAY in infrastructure/oke.tf) does not enforce it: install Calico alongside Flannel.
 # Scripts get no network, DNS included. kubelet probes come from the node, which NetworkPolicy always allows.
+# INSTALL_PYTHON_DEPS_ON_STARTUP=true needs egress to DNS and PyPI; any egress allowed here is open to scripts too.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

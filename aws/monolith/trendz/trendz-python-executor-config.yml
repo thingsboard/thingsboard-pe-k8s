@@ -22,6 +22,9 @@ metadata:
   labels:
     name: trendz-python-executor-config-label
 data:
+  # Installed only with INSTALL_PYTHON_DEPS_ON_STARTUP=true, which also needs egress to DNS and PyPI in
+  # trendz-python-executor-network-policy.yml (open to scripts too) and readOnlyRootFilesystem: false (pip writes
+  # /opt/venv). Prefer an image built FROM thingsboard/trendz-python-executor.
   requirements.txt: |
     # Mounted by trendz-python-executor-config
     pandas==2.0.3
