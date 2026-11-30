@@ -83,6 +83,9 @@ addonsConfig:
   autoApplyPodIdentityAssociations: true
 
 addons:
+  # enforces NetworkPolicy, which trendz-python-executor relies on
+  - name: vpc-cni
+    configurationValues: '{"enableNetworkPolicy": "true"}'
   - name: eks-pod-identity-agent
   - name: aws-ebs-csi-driver
 #Uncomment this section if you plan to use the efs storage type

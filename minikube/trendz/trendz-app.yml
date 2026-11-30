@@ -54,6 +54,22 @@ spec:
         fsGroup: 799
         seccompProfile:
           type: RuntimeDefault
+      # hostPath volumes ignore fsGroup: files written as root by earlier versions must be handed to 799
+      initContainers:
+        - name: chown-data
+          image: busybox:1.37.0
+          command: ["find", "/data", "(", "!", "-user", "799", "-o", "!", "-group", "799", ")", "-exec", "chown", "799:799", "{}", "+"]
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_READ_SEARCH"]
+          volumeMounts:
+            - name: trendz-data
+              mountPath: /data
       containers:
         - name: trendz-app-container
           image: thingsboard/trendz:1.16.1.3
@@ -90,6 +106,8 @@ spec:
               value: "trendz-python-executor:8181"
             - name: SCRIPT_ENGINE_TIMEOUT
               value: "30000"
+            - name: ACTUATOR_ENDPOINTS_INCLUDE
+              value: "health, prometheus"
             - name: ACTUATOR_ENDPOINTS_EXCLUDE
               value: ""
             - name: RATELIMIT_CONCURRENT_REQUESTS # ratelimits: quantity of concurrent requests
@@ -107,14 +125,21 @@ spec:
                 name: tb-cache-config
           livenessProbe:
             httpGet:
-              path: /trendz/actuator
+              path: /actuator/health/liveness
               port: 8888
             periodSeconds: 10
             timeoutSeconds: 1
             failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8888
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
           startupProbe:
             httpGet:
-              path: /trendz/actuator
+              path: /actuator/health/liveness
               port: 8888
             initialDelaySeconds: 30
             periodSeconds: 10

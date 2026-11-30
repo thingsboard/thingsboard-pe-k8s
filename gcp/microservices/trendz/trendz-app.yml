@@ -92,6 +92,8 @@ spec:
               value: "trendz-python-executor:8181"
             - name: SCRIPT_ENGINE_TIMEOUT
               value: "30000"
+            - name: ACTUATOR_ENDPOINTS_INCLUDE
+              value: "health, prometheus"
             - name: ACTUATOR_ENDPOINTS_EXCLUDE
               value: ""
             - name: RATELIMIT_CONCURRENT_REQUESTS # ratelimits: quantity of concurrent requests
@@ -109,14 +111,21 @@ spec:
                 name: tb-cache-config
           livenessProbe:
             httpGet:
-              path: /trendz/actuator
+              path: /actuator/health/liveness
               port: 8888
             periodSeconds: 10
             timeoutSeconds: 1
             failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8888
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
           startupProbe:
             httpGet:
-              path: /trendz/actuator
+              path: /actuator/health/liveness
               port: 8888
             initialDelaySeconds: 30
             periodSeconds: 10

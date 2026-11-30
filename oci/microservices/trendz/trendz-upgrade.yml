@@ -24,16 +24,27 @@ spec:
   template:
     metadata:
       labels:
-        app: trendz-app
+        app: trendz-upgrade
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never
       terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsUser: 799
+        runAsGroup: 799
+        runAsNonRoot: true
+        fsGroup: 799
+        seccompProfile:
+          type: RuntimeDefault
       nodeSelector:
         role: trendz
       containers:
         - name: trendz-app-container
-          image: docker.io/thingsboard/trendz:1.15.0.4
+          image: docker.io/thingsboard/trendz:1.16.1.3
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: UPGRADE_TRENDZ
               value: "true"

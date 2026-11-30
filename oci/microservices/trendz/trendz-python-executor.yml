@@ -38,19 +38,53 @@ spec:
         prometheus.io/port: '8181'
     spec:
       terminationGracePeriodSeconds: 30
+      # runs user Python: no Kubernetes API token, no *_SERVICE_HOST/PORT map of the namespace
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 799
+        runAsNonRoot: true
+        fsGroup: 799
+        seccompProfile:
+          type: RuntimeDefault
       nodeSelector:
         role: trendz
+      # emptyDir has no sticky bit: without it a script could replace /tmp/trendz_ws and read other runs' workdirs
+      initContainers:
+        - name: sticky-tmp
+          image: docker.io/library/busybox:1.37.0
+          command: ["chmod", "1777", "/tmp"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["FOWNER"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: trendz-python-executor-container
-          image: docker.io/thingsboard/trendz-python-executor:1.15.0.4
+          image: docker.io/thingsboard/trendz-python-executor:1.16.1.3
           imagePullPolicy: Always
+          # script-launcher switches user scripts to python-script-N through its SETUID/SETGID file capabilities
+          securityContext:
+            allowPrivilegeEscalation: true
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["SETUID", "SETGID"]
           resources:
             requests:
               cpu:    "1000m"
               memory: "4000Mi"
+              ephemeral-storage: "100Mi"
             limits:
               cpu:    "1000m"
               memory: "4000Mi"
+              ephemeral-storage: "1Gi"
           ports:
             - name: http
               protocol: TCP
@@ -60,28 +94,33 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-            - name: SCRIPT_ENGINE_RUNTIME_TIMEOUT
-              value: "30000"
-            - name: EXECUTOR_MANAGER
-              value: "1"
             - name: EXECUTOR_SCRIPT_ENGINE
               value: "6"
-            - name: THROTTLING_QUEUE_CAPACITY
-              value: "10"
-            - name: NETWORK_BUFFER_SIZE
-              value: "5242880"
+            - name: PYTHON_EXECUTOR_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: trendz-secret
+                  key: PYTHON_EXECUTOR_SECRET
+                  optional: true
             - name: JAVA_OPTS
               value: "-Xms256m -Xmx2g -Xss512k -XX:+AlwaysPreTouch"
           livenessProbe:
             httpGet:
-              path: /actuator
+              path: /actuator/health/liveness
               port: 8181
             periodSeconds: 10
             timeoutSeconds: 1
             failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8181
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
           startupProbe:
             httpGet:
-              path: /actuator
+              path: /actuator/health/liveness
               port: 8181
             initialDelaySeconds: 5
             periodSeconds: 5
@@ -90,7 +129,13 @@ spec:
           volumeMounts:
             - name: trendz-python-executor-config
               mountPath: /python-executor-config-files
+            # the only writable path: per-run script workdirs and JVM perf data
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
         - name: trendz-python-executor-config
           configMap:
             name: trendz-python-executor-config

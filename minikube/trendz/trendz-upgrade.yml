@@ -24,9 +24,9 @@ spec:
   template:
     metadata:
       labels:
-        app: trendz-app
+        app: trendz-upgrade
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsUser: 799

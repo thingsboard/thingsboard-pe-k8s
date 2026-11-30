@@ -24,9 +24,9 @@ spec:
   template:
     metadata:
       labels:
-        app: trendz-app
+        app: trendz-upgrade
     spec:
-      restartPolicy: OnFailure
+      restartPolicy: Never
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsUser: 799
@@ -57,6 +57,7 @@ spec:
                 name: trendz-secret
             - configMapRef:
                 name: tb-cache-config
+                optional: true
           volumeMounts:
             - name: trendz-app-config
               mountPath: /trendz-config-files

@@ -43,13 +43,14 @@ data:
     
     export JAVA_OPTS="$JAVA_OPTS -Dplatform=deb"
     export JAVA_OPTS="$JAVA_OPTS -XX:+IgnoreUnrecognizedVMOptions"
-
-    export JAVA_OPTS="$JAVA_OPTS -XX:-UseBASE64Intrinsics"
     
-    export JAVA_OPTS="$JAVA_OPTS -XX:+HeapDumpOnOutOfMemoryError"
+    # no heap dumps: the heap holds tenant script data and PYTHON_EXECUTOR_SECRET
+    # export JAVA_OPTS="$JAVA_OPTS -XX:+HeapDumpOnOutOfMemoryError"
     export JAVA_OPTS="$JAVA_OPTS -XX:+ExitOnOutOfMemoryError"
-    export JAVA_OPTS="$JAVA_OPTS -XX:NativeMemoryTracking=summary" 
-    export JAVA_OPTS="$JAVA_OPTS -XX:HeapDumpPath=/home/python-executor/heap-dumps/${TB_SERVICE_ID}-heapdump.bin"
+    export JAVA_OPTS="$JAVA_OPTS -XX:NativeMemoryTracking=summary"
+    # export JAVA_OPTS="$JAVA_OPTS -XX:HeapDumpPath=/tmp/${TB_SERVICE_ID}-heapdump.bin"
+
+    # No JMX: start-python-executor.sh refuses to start with it. Diagnose with jcmd through kubectl exec.
 
   logback.xml: |
     <?xml version="1.0" encoding="UTF-8" ?>

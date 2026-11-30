@@ -73,14 +73,21 @@ spec:
               value: "-Xms256m -Xmx2g -Xss512k -XX:+AlwaysPreTouch"
           livenessProbe:
             httpGet:
-              path: /actuator
+              path: /actuator/health/liveness
               port: 8181
             periodSeconds: 10
             timeoutSeconds: 1
             failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8181
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
           startupProbe:
             httpGet:
-              path: /actuator
+              path: /actuator/health/liveness
               port: 8181
             initialDelaySeconds: 5
             periodSeconds: 5

@@ -14,13 +14,16 @@
 # limitations under the License.
 #
 
+# Required, not optional: the executor runs tenant Python. The CNI must enforce NetworkPolicy, or a sandbox
+# escape reaches every service in the cluster, the cloud metadata service and the internet.
+# OVN-Kubernetes enforces it.
+# Scripts get no network, DNS included. kubelet probes come from the node, which NetworkPolicy always allows.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: trendz-python-executor
   namespace: thingsboard
 spec:
-  # the executor runs user Python: only Trendz may call it, and it may call nothing
   podSelector:
     matchLabels:
       app: trendz-python-executor
@@ -32,6 +35,13 @@ spec:
         - podSelector:
             matchLabels:
               app: trendz-app
+        # Prometheus scraping the prometheus.io annotations
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
       ports:
         - protocol: TCP
           port: 8181
