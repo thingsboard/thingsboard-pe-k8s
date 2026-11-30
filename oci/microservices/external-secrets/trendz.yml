@@ -34,6 +34,10 @@ spec:
         SPRING_DATASOURCE_URL: "jdbc:postgresql://{{ .PGHOST }}:{{ .PGPORT }}/trendz?sslmode=require"
         SPRING_DATASOURCE_USERNAME: "{{ .PGUSER }}"
         SPRING_DATASOURCE_PASSWORD: "{{ .PGPASSWORD }}"
+        PYTHON_EXECUTOR_SECRET: "{{ .PYTHON_EXECUTOR_SECRET }}"
   dataFrom:
     - extract:
         key: postgres
+    # infrastructure/trendz.tf, created with trendz_enabled = true
+    - extract:
+        key: trendz

@@ -111,7 +111,7 @@ variable "service_user_email_domain" {
 }
 
 variable "trendz_enabled" {
-  description = "Create a node pool for Trendz Analytics"
+  description = "Create a node pool and the vault secret for Trendz Analytics"
   type        = bool
   default     = false
 }
