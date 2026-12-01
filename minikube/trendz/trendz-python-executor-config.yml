@@ -22,6 +22,9 @@ metadata:
   labels:
     name: trendz-python-executor-config-label
 data:
+  # Installed only with INSTALL_PYTHON_DEPS_ON_STARTUP=true, which also needs egress to DNS and PyPI in
+  # trendz-python-executor-network-policy.yml (open to scripts too) and readOnlyRootFilesystem: false (pip writes
+  # /opt/venv). Prefer an image built FROM thingsboard/trendz-python-executor.
   requirements.txt: |
     # Mounted by trendz-python-executor-config
     pandas==2.0.3
@@ -44,14 +47,13 @@ data:
     export JAVA_OPTS="$JAVA_OPTS -Dplatform=deb"
     export JAVA_OPTS="$JAVA_OPTS -XX:+IgnoreUnrecognizedVMOptions"
     
-    export JAVA_OPTS="$JAVA_OPTS -XX:+HeapDumpOnOutOfMemoryError"
+    # no heap dumps: the heap holds tenant script data and PYTHON_EXECUTOR_SECRET
+    # export JAVA_OPTS="$JAVA_OPTS -XX:+HeapDumpOnOutOfMemoryError"
     export JAVA_OPTS="$JAVA_OPTS -XX:+ExitOnOutOfMemoryError"
-    export JAVA_OPTS="$JAVA_OPTS -XX:NativeMemoryTracking=summary" 
-    export JAVA_OPTS="$JAVA_OPTS -XX:HeapDumpPath=/dumps/${TB_SERVICE_ID}-heapdump.bin"
-    
-    # JMX port
-    export JAVA_OPTS="$JAVA_OPTS -Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.port=9999 -Dcom.sun.management.jmxremote.rmi.port=9999"
-    export JAVA_OPTS="$JAVA_OPTS -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Djava.rmi.server.hostname=127.0.0.1"
+    export JAVA_OPTS="$JAVA_OPTS -XX:NativeMemoryTracking=summary"
+    # export JAVA_OPTS="$JAVA_OPTS -XX:HeapDumpPath=/tmp/${TB_SERVICE_ID}-heapdump.bin"
+
+    # No JMX: start-python-executor.sh refuses to start with it. Diagnose with jcmd through kubectl exec.
 
   logback.xml: |
     <?xml version="1.0" encoding="UTF-8" ?>
